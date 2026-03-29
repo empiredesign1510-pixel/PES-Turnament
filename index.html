@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PES Championship Bracket - PS Edition Auto Shuffle</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --ps-purple: #7c3aed;
+            --ps-purple-glow: 0 0 15px rgba(124, 58, 237, 0.6), 0 0 30px rgba(124, 58, 237, 0.4);
+            --ps-dark: #0f0c29;
+            --ps-mid: #302b63;
+            --ps-light: #24243e;
+            
+            /* Warna Tombol PS Klasik */
+            --btn-tri: #10b981;
+            --btn-cir: #ef4444;
+            --btn-cro: #3b82f6;
+            --btn-squ: #d946ef;
+        }
+
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background: linear-gradient(135deg, var(--ps-dark), var(--ps-mid), var(--ps-light));
+            background-attachment: fixed;
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Overlay Tekstur Grid */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        h1, h2, h3, .gaming-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        textarea {
+            background: rgba(15, 12, 41, 0.6);
+            border: 2px solid #4c1d95;
+            color: #fff;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        textarea:focus {
+            outline: none;
+            border-color: var(--ps-purple);
+            box-shadow: var(--ps-purple-glow);
+        }
+
+        .btn-ps {
+            background: linear-gradient(90deg, #4c1d95, #7c3aed);
+            border: 2px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-ps:hover {
+            transform: scale(1.02);
+            box-shadow: var(--ps-purple-glow);
+            border-color: #a78bfa;
+        }
+
+        /* --- LAYOUT BRACKET --- */
+        .bracket-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            padding: 2rem;
+            text-align: center;
+            min-height: 60vh;
+        }
+
+        .bracket-container {
+            display: inline-flex;
+            flex-direction: row;
+            align-items: stretch;
+            text-align: left;
+            margin: 0 auto;
+        }
+
+        .round {
+            display: flex;
+            flex-direction: column;
+            width: 260px;
+            margin-right: 40px;
+        }
+        .round:last-child {
+            margin-right: 0;
+        }
+
+        .round-title {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .round-matches {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .match-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            padding: 10px 0; 
+        }
+
+        .match {
+            width: 100%;
+            background: rgba(30, 27, 75, 0.9);
+            border: 1px solid #4c1d95;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            position: relative;
+            z-index: 10;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .match:hover {
+            transform: scale(1.05);
+            border-color: #a78bfa;
+            z-index: 20;
+        }
+              /* --- GARIS KONEKSI --- */
+        .round:not(:last-child) .match-wrapper::after {
+            content: '';
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 2px;
+            background-color: #a78bfa;
+            box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
+            z-index: 0;
+        }
+
+        .round:not(:first-child) .match-wrapper::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 25%;
+            bottom: 25%;
+            width: 2px;
+            background-color: #a78bfa;
+            box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
+            z-index: 0;
+        }
+
+        .round:not(:first-child) .match::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 2px;
+            background-color: #a78bfa;
+            box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
+            z-index: -1;
+        }
+
+        /* Styling Pemain */
+        .player {
+            padding: 1rem 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .player:first-child {
+            border-bottom: 1px solid #4c1d95;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+        }
+        .player:last-child {
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        .player:hover:not(.empty):not(.winner):not(.loser) {
+            background-color: rgba(124, 58, 237, 0.3);
+            text-shadow: 0 0 8px rgba(255,255,255,0.8);
+        }
+
+        .player.empty {
+            color: #6b7280;
+            cursor: not-allowed;
+            font-style: italic;
+        }
+
+        .player.winner {
+            background: linear-gradient(90deg, #4c1d95, #6d28d9);
+            color: white;
+            box-shadow: inset 0 0 15px rgba(124, 58, 237, 0.5);
+            text-shadow: 0 0 5px #fff;
+        }
+
+        .player.loser {
+            color: #6b7280;
+            text-decoration: line-through;
+            background-color: rgba(0,0,0,0.6);
+            opacity: 0.7;
+        }
+
+        @keyframes active-pulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(124, 58, 237, 0.4); border-color: #6d28d9; }
+            50% { box-shadow: 0 0 25px rgba(167, 139, 250, 0.8); border-color: #a78bfa; }
+        }
+        .is-active-match {
+            animation: active-pulse 2s infinite;
+        }
+
+        /* PS Symbols */
+        .ps-symbols { font-size: 1.5rem; letter-spacing: 1rem; margin-bottom: 0.5rem; }
+        .s-tri { color: var(--btn-tri); text-shadow: 0 0 10px var(--btn-tri); }
+        .s-cir { color: var(--btn-cir); text-shadow: 0 0 10px var(--btn-cir); }
+        .s-cro { color: var(--btn-cro); text-shadow: 0 0 10px var(--btn-cro); }
+        .s-squ { color: var(--btn-squ); text-shadow: 0 0 10px var(--btn-squ); }
+
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: #0f0c29; }
+        ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 6px; border: 3px solid #0f0c29; }
+        ::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
+        
+        .glass-panel {
+            background: rgba(15, 12, 41, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+
+        #championModal {
+            backdrop-filter: blur(15px);
+            background: rgba(15, 12, 41, 0.9);
+        }
+        .platinum-trophy {
+            background: linear-gradient(to right, #e2e8f0, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.8));
+        }
+
+        /* Animasi Loading Spin */
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 3s linear infinite;
+        }
+    </style>
+</head>
+<body class="selection:bg-purple-600 selection:text-white antialiased">
+
+    <!-- Loading Screen (Sistem Mengacak) -->
+    <div id="loadingScreen" class="hidden fixed inset-0 z-[150] flex flex-col justify-center items-center bg-black/90 backdrop-blur-md transition-opacity duration-300">
+        <div class="ps-symbols gaming-font animate-bounce mb-8 text-4xl">
+            <span class="s-tri">△</span>
+            <span class="s-cir">◯</span>
+            <span class="s-cro">✕</span>
+            <span class="s-squ">☐</span>
+        </div>
+        <div class="relative w-32 h-32 mb-8">
+            <div class="absolute inset-0 border-4 border-t-purple-500 border-r-blue-500 border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+            <div class="absolute inset-2 border-4 border-t-transparent border-r-transparent border-b-pink-500 border-l-green-500 rounded-full animate-spin-slow"></div>
+        </div>
+        <h2 class="text-3xl md:text-5xl gaming-font text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400 animate-pulse tracking-widest uppercase text-center px-4">
+            Mengacak Pemain...
+        </h2>
+        <p class="text-slate-400 mt-4 font-mono text-lg bg-slate-800/50 px-4 py-1 rounded-full border border-slate-700">AI Randomizer System Active</p>
+    </div>
+
+    <header class="pt-10 pb-6 text-center border-b border-purple-900/50 glass-panel sticky top-0 z-50">
+        <div class="ps-symbols gaming-font">
+            <span class="s-tri">△</span>
+            <span class="s-cir">◯</span>
+            <span class="s-cro">✕</span>
+            <span class="s-squ">☐</span>
+        </div>
+        <h1 class="text-5xl md:text-6xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 drop-shadow-2xl">
+          PES TOURNAMENT
+        </h1>
+        <p class="text-purple-300 text-lg md:text-xl uppercase tracking-[0.3em] mt-2 font-semibold">CIPTA DIGITAL PRINT</p>
+    </header>
+
+    <main class="container mx-auto px-6 py-10">
+        
+        <section id="setupSection" class="max-w-3xl mx-auto glass-panel p-8 md:p-12 rounded-2xl transform transition-all duration-500">
+            <h2 class="text-3xl gaming-font mb-4 text-purple-400 flex items-center justify-center gap-3 uppercase tracking-wider">
+                <span class="s-cro text-2xl">✕</span> Masukkan Roster Pemain
+            </h2>
+            <p class="text-slate-300 mb-6 text-center text-lg">Ketik nama pemain di bawah ini (1 nama = 1 baris). Sistem AI akan otomatis memposisikan pemain secara acak di bagan.</p>
+            
+            <!-- Fitur Baru: Acak Manual di Textbox -->
+            <div class="flex justify-between items-center mb-2 px-1">
+                <label class="text-purple-300 gaming-font tracking-wide uppercase text-sm">Daftar Pemain:</label>
+                <button onclick="shuffleTextarea()" class="text-sm px-4 py-2 bg-purple-900/50 hover:bg-purple-600 border border-purple-500 rounded-lg text-white transition-all flex items-center gap-2 shadow-md hover:shadow-[0_0_15px_rgba(124,58,237,0.5)]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Acak di Kotak
+                </button>
+            </div>
+
+            <textarea id="playerInput" rows="10" class="w-full rounded-xl p-5 text-xl font-medium" placeholder="Contoh:&#10;Player 1&#10;Player 2&#10;Player 3&#10;Player 4&#10;Player 5"></textarea>
+            
+            <button onclick="startTournament()" class="btn-ps w-full mt-8 py-5 rounded-xl text-2xl font-bold text-white uppercase tracking-[0.2em] gaming-font flex justify-center items-center gap-3">
+                <span class="s-tri text-3xl">△</span> GENERATE BRACKET
+            </button>
+        </section>
+
+        <section id="bracketSection" class="hidden mt-4 opacity-0 transition-opacity duration-700">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8 px-6 gap-4">
+                <div>
+                    <h2 class="text-4xl gaming-font text-purple-400 tracking-wider flex items-center gap-3">
+                        <span class="s-squ text-2xl">☐</span> BAGAN PERTANDINGAN
+                    </h2>
+                    <p class="text-slate-400 mt-2 text-lg">Klik nama pemain yang memenangkan laga untuk melanjutkannya ke babak berikutnya.</p>
+                </div>
+                <button onclick="resetTournament()" class="px-8 py-3 bg-red-900/80 hover:bg-red-600 border border-red-500 rounded-lg text-white font-bold transition-all hover:scale-105 hover:shadow-[0_0_15px_rgba(239,68,68,0.5)] flex items-center gap-2 gaming-font tracking-wider">
+                    <span class="s-cir text-xl">◯</span> RESET TURNAMEN
+                </button>
+            </div>
+            
+            <div class="glass-panel rounded-2xl overflow-hidden relative">
+                <div class="bracket-wrapper">
+                    <div id="bracketContainer" class="bracket-container">
+                        <!-- Konten Bagan Dinamis (Dirender via JS) -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Dialog Modal (Pengganti confirm bawaan browser) -->
+    <div id="customDialog" class="hidden fixed inset-0 z-[200] flex justify-center items-center bg-black/80 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-purple-500 p-8 rounded-2xl shadow-[0_0_30px_rgba(124,58,237,0.4)] max-w-md w-full text-center transform scale-90 transition-transform duration-300" id="dialogContent">
+            <h3 id="dialogTitle" class="text-2xl gaming-font text-purple-400 mb-4 uppercase tracking-widest">Peringatan</h3>
+            <p id="dialogMessage" class="text-slate-300 mb-8 text-lg whitespace-pre-line"></p>
+            <div id="dialogButtons" class="flex justify-center gap-4"></div>
+        </div>
+    </div>
+
+    <div id="championModal" class="hidden fixed inset-0 z-[100] flex justify-center items-center">
+        <div class="bg-slate-900 border border-purple-500 p-12 rounded-3xl shadow-[0_0_80px_rgba(124,58,237,0.4)] text-center max-w-2xl w-full transform scale-90 opacity-0 transition-all duration-500 relative overflow-hidden" id="modalContent">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-purple-600/20 blur-[100px] rounded-full z-0"></div>
+            
+            <div class="relative z-10">
+                <div class="text-8xl mb-6 drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]">🏆</div>
+                <h2 class="text-4xl md:text-5xl platinum-trophy font-black mb-2 uppercase gaming-font tracking-widest">PLATINUM TROPHY</h2>
+                <p class="text-purple-300 text-2xl mb-8 gaming-font">ULTIMATE CHAMPION UNLOCKED</p>
+                
+                <div class="bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-900 p-6 rounded-2xl border border-purple-500/50 shadow-inner mb-10">
+                    <h3 id="championName" class="text-5xl md:text-7xl font-bold text-white tracking-widest gaming-font">NAMA</h3>
+                </div>
+                
+                <button onclick="closeModal()" class="px-10 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-purple-400 text-white rounded-xl font-bold text-xl transition-all hover:shadow-[0_0_15px_rgba(124,58,237,0.5)] gaming-font tracking-widest">
+                    <span class="s-cro">✕</span> TUTUP
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let tournament = []; 
+
+        // Fungsi Inti untuk Mengacak Array
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Fitur Baru: Acak nama langsung di dalam kotak teks
+        function shuffleTextarea() {
+            const textarea = document.getElementById('playerInput');
+            let players = textarea.value.split('\n').map(p => p.trim()).filter(p => p.length > 0);
+            
+            if(players.length > 1) {
+                players = shuffle(players);
+                textarea.value = players.join('\n') + '\n';
+                
+                // Efek visual sukses di kotak
+                textarea.style.borderColor = '#10b981'; // Hijau
+                textarea.style.boxShadow = '0 0 20px rgba(16, 185, 129, 0.6)';
+                
+                setTimeout(() => {
+                    textarea.style.borderColor = '';
+                    textarea.style.boxShadow = '';
+                }, 500);
+            }
+        }
+
+        // Custom UI Modal (Pengganti alert & confirm bawaan browser)
+        function showDialog(title, message, type, onConfirm = null) {
+            document.getElementById('dialogTitle').innerText = title;
+            document.getElementById('dialogMessage').innerText = message;
+            
+            const btnContainer = document.getElementById('dialogButtons');
+            btnContainer.innerHTML = '';
+            
+            if (type === 'alert') {
+                const btn = document.createElement('button');
+                btn.className = 'px-8 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg font-bold transition-all';
+                btn.innerText = 'OK';
+                btn.onclick = closeDialog;
+                btnContainer.appendChild(btn);
+            } else if (type === 'confirm') {
+                const btnCancel = document.createElement('button');
+                btnCancel.className = 'px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-bold transition-all';
+                btnCancel.innerText = 'Batal';
+                btnCancel.onclick = closeDialog;
+                
+                const btnConfirm = document.createElement('button');
+                btnConfirm.className = 'px-6 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold transition-all shadow-[0_0_15px_rgba(239,68,68,0.5)]';
+                btnConfirm.innerText = 'Ya, Reset';
+                btnConfirm.onclick = () => {
+                    closeDialog();
+                    if(onConfirm) onConfirm();
+                };
+                
+                btnContainer.appendChild(btnCancel);
+                btnContainer.appendChild(btnConfirm);
+            }
+            
+            const dialog = document.getElementById('customDialog');
+            const content = document.getElementById('dialogContent');
+            dialog.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-90');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeDialog() {
+            const dialog = document.getElementById('customDialog');
+            const content = document.getElementById('dialogContent');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-90');
+            setTimeout(() => dialog.classList.add('hidden'), 300);
+        }
+
+        function getNextPowerOfTwo(n) {
+            if (n === 0) return 0;
+            return Math.pow(2, Math.ceil(Math.log2(n)));
+        }
+
+        function startTournament() {
+            const inputText = document.getElementById('playerInput').value;
+            let players = inputText.split('\n').map(p => p.trim()).filter(p => p.length > 0);
+
+            if (players.length < 2) {
+                showDialog('INFO', 'Minimal butuh 2 pemain untuk memulai turnamen!', 'alert');
+                return;
+            }
+             // --- TAMPILKAN LOADING SCREEN AI ---
+            const loadingScreen = document.getElementById('loadingScreen');
+            loadingScreen.classList.remove('hidden');
+            
+            // Beri jeda animasi 1.5 detik agar terasa sistem sedang mengacak
+            setTimeout(() => {
+                
+                // Otomatis acak pemain sebelum dimasukkan ke bagan
+                players = shuffle(players);
+
+                const bracketSize = getNextPowerOfTwo(players.length);
+                const byesCount = bracketSize - players.length;
+
+                for (let i = 0; i < byesCount; i++) {
+                    players.push('BYE');
+                }
+
+                tournament = [];
+                const totalRounds = Math.log2(bracketSize);
+
+                let round1 = [];
+                for (let i = 0; i < bracketSize; i += 2) {
+                    round1.push({
+                        p1: players[i],
+                        p2: players[i+1],
+                        winner: null
+                    });
+                }
+                tournament.push(round1);
+
+                for (let r = 1; r < totalRounds; r++) {
+                    let currentRoundMatches = bracketSize / Math.pow(2, r + 1);
+                    let round = [];
+                    for (let m = 0; m < currentRoundMatches; m++) {
+                        round.push({ p1: null, p2: null, winner: null });
+                    }
+                    tournament.push(round);
+                }
+
+                processByes();
+
+                // Sembunyikan Loading Screen & Tampilkan Bagan
+                loadingScreen.classList.add('hidden');
+                
+                document.getElementById('setupSection').classList.add('hidden');
+                const bracketSec = document.getElementById('bracketSection');
+                bracketSec.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    bracketSec.classList.remove('opacity-0');
+                    bracketSec.classList.add('opacity-100');
+                }, 50);
+
+                renderBracket();
+
+            }, 1500); // 1.5 detik delay simulasi AI Loading
+        }
+
+        function processByes() {
+            if (tournament.length === 0) return;
+            tournament[0].forEach((match, index) => {
+                if (match.p1 === 'BYE') advancePlayer(0, index, match.p2);
+                else if (match.p2 === 'BYE') advancePlayer(0, index, match.p1);
+            });
+        }
+
+        function advancePlayer(roundIndex, matchIndex, playerName) {
+            if (!playerName || playerName === 'BYE') return;
+
+            const currentMatch = tournament[roundIndex][matchIndex];
+            const oldWinner = currentMatch.winner;
+            currentMatch.winner = playerName;
+
+            if (roundIndex < tournament.length - 1) {
+                const nextRoundIndex = roundIndex + 1;
+                const nextMatchIndex = Math.floor(matchIndex / 2);
+                const isPlayer1Slot = matchIndex % 2 === 0;
+
+                if (oldWinner && oldWinner !== playerName) {
+                    clearForward(nextRoundIndex, nextMatchIndex, oldWinner);
+                }
+
+                if (isPlayer1Slot) {
+                    tournament[nextRoundIndex][nextMatchIndex].p1 = playerName;
+                } else {
+                    tournament[nextRoundIndex][nextMatchIndex].p2 = playerName;
+                }
+            } else {
+                showChampion(playerName);
+            }
+        }
+
+        function clearForward(startRound, startMatch, oldPlayerName) {
+            let currentRound = startRound;
+            let currentMatch = startMatch;
+
+            while (currentRound < tournament.length) {
+                let match = tournament[currentRound][currentMatch];
+                
+                if (match.p1 === oldPlayerName) match.p1 = null;
+                if (match.p2 === oldPlayerName) match.p2 = null;
+                
+                if (match.winner === oldPlayerName) {
+                    match.winner = null;
+                    currentRound++;
+                    currentMatch = Math.floor(currentMatch / 2);
+                } else {
+                    break;
+                }
+            }
+        }
+
+        function handlePlayerClick(roundIndex, matchIndex, playerName) {
+            const match = tournament[roundIndex][matchIndex];
+            
+            if (!playerName || playerName === 'BYE') return;
+            if (!match.p1 || !match.p2) return; 
+            if (match.winner === playerName) return;
+
+            advancePlayer(roundIndex, matchIndex, playerName);
+            renderBracket();
+        }
+
+        function renderBracket() {
+            const container = document.getElementById('bracketContainer');
+            container.innerHTML = '';
+
+            tournament.forEach((round, roundIndex) => {
+                const roundDiv = document.createElement('div');
+                roundDiv.className = 'round';
+
+                let roundName = `ROUND ${roundIndex + 1}`;
+                if (roundIndex === tournament.length - 1) roundName = "GRAND FINAL";
+                else if (roundIndex === tournament.length - 2) roundName = "SEMI FINAL";
+                else if (roundIndex === tournament.length - 3) roundName = "QUARTER FINAL";
+                
+                const title = document.createElement('div');
+                title.className = 'round-title text-purple-300 font-bold bg-purple-900/40 py-2 rounded-lg gaming-font tracking-widest border border-purple-700/50 backdrop-blur-sm shadow-md';
+                title.innerText = roundName;
+                roundDiv.appendChild(title);
+
+                const matchesContainer = document.createElement('div');
+                matchesContainer.className = 'round-matches';
+
+                round.forEach((match, matchIndex) => {
+                    const wrapperDiv = document.createElement('div');
+                    wrapperDiv.className = 'match-wrapper';
+                    
+                    const matchDiv = document.createElement('div');
+                    let isReadyToPlay = match.p1 && match.p2 && match.p1 !== 'BYE' && match.p2 !== 'BYE' && !match.winner;
+                    matchDiv.className = `match ${isReadyToPlay ? 'is-active-match' : ''}`;
+
+                    const createPlayerDiv = (playerName, isP1) => {
+                        const div = document.createElement('div');
+                        let classes = ['player', 'gaming-font'];
+                        
+                        if (!playerName) {
+                            classes.push('empty');
+                            div.innerHTML = '<i>Menunggu...</i>';
+                        } else if (playerName === 'BYE') {
+                            classes.push('empty');
+                            div.innerText = 'BYE (Lolos)';
+                        } else {
+                            div.innerText = playerName;
+                            
+                            if (match.winner) {
+                                if (match.winner === playerName) {
+                                    classes.push('winner');
+                                    div.innerHTML += ' <svg class="w-5 h-5 inline text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
+                                } else {
+                                    classes.push('loser');
+                                }
+                            }
+                            
+                            div.onclick = () => handlePlayerClick(roundIndex, matchIndex, playerName);
+                        }
+                        
+                        div.className = classes.join(' ');
+                        return div;
+                    };
+
+                    matchDiv.appendChild(createPlayerDiv(match.p1, true));
+                    matchDiv.appendChild(createPlayerDiv(match.p2, false));
+                    
+                    wrapperDiv.appendChild(matchDiv);
+                    matchesContainer.appendChild(wrapperDiv);
+                });
+
+                roundDiv.appendChild(matchesContainer);
+                container.appendChild(roundDiv);
+            });
+        }
+        function resetTournament() {
+            showDialog('RESET TURNAMEN', 'Yakin ingin mereset turnamen?\nSemua data bagan pertandingan akan dihapus dan Anda akan kembali ke menu awal.', 'confirm', () => {
+                const bracketSec = document.getElementById('bracketSection');
+                bracketSec.classList.remove('opacity-100');
+                bracketSec.classList.add('opacity-0');
+                
+                setTimeout(() => {
+                    bracketSec.classList.add('hidden');
+                    document.getElementById('setupSection').classList.remove('hidden');
+                    document.getElementById('bracketContainer').innerHTML = '';
+                    tournament = [];
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 500);
+            });
+        }
+
+        function showChampion(name) {
+            document.getElementById('championName').innerText = name;
+            const modal = document.getElementById('championModal');
+            const content = document.getElementById('modalContent');
+            
+            modal.classList.remove('hidden');
+            void modal.offsetWidth; 
+            
+            content.classList.remove('scale-90', 'opacity-0');
+            content.classList.add('scale-100', 'opacity-100');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('championModal');
+            const content = document.getElementById('modalContent');
+            
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-90', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 500);
+        }
+    </script>
+</body>
+</html>
